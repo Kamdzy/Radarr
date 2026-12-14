@@ -41,8 +41,10 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
                 });
         }
 
-        private DownloadClientItem GivenUnparsableGrab(string releaseTitle, Movie grabbedMovie)
+        private DownloadClientItem GivenUnparsableGrab(string releaseTitle, Movie grabbedMovie, string downloadTitle = null)
         {
+            downloadTitle ??= releaseTitle;
+
             Mocker.GetMock<IHistoryService>()
                 .Setup(s => s.FindByDownloadId("777"))
                 .Returns(new List<MovieHistory>
@@ -57,12 +59,12 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             // The title-only search finds an unrelated movie whose short title is
             // a substring of the release title.
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.GetMovie(releaseTitle))
+                  .Setup(s => s.GetMovie(downloadTitle))
                   .Returns(new Movie { Id = 9, Title = "Name" });
 
             return new DownloadClientItem
             {
-                Title = releaseTitle,
+                Title = downloadTitle,
                 DownloadId = "777",
                 DownloadClientInfo = new DownloadClientItemClientInfo { Protocol = DownloadProtocol.Torrent, Id = 1 }
             };
@@ -86,6 +88,19 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             var trackedDownload = Subject.TrackDownload(new DownloadClientDefinition { Id = 1, Protocol = DownloadProtocol.Torrent }, item);
 
             trackedDownload.RemoteMovie.Movie.Id.Should().Be(9);
+        }
+
+        [Test]
+        public void should_track_a_download_as_its_grabbed_movie_when_only_the_grabbed_release_names_its_catalogue_number()
+        {
+            // A pack whose download is named for its folder ("ab0122"), not for the
+            // release Radarr grabbed: the grabbed release names the movie's number.
+            var item = GivenUnparsableGrab("[Pack][ABC-012][XYZ-010]", new Movie { Id = 5, Title = "ABC-12" }, "ab0122");
+
+            var trackedDownload = Subject.TrackDownload(new DownloadClientDefinition { Id = 1, Protocol = DownloadProtocol.Torrent }, item);
+
+            trackedDownload.RemoteMovie.Movie.Id.Should().Be(5);
+            Mocker.GetMock<IParsingService>().Verify(s => s.GetMovie(It.IsAny<string>()), Times.Never());
         }
 
         private void GivenTrackedDownload(int downloadClientId, string downloadId)
