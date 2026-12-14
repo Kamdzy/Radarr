@@ -9,6 +9,7 @@ using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.History;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Indexers.TorrentRss;
+using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Movies;
 using NzbDrone.Core.Movies.Events;
@@ -101,6 +102,24 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
 
             trackedDownload.RemoteMovie.Movie.Id.Should().Be(5);
             Mocker.GetMock<IParsingService>().Verify(s => s.GetMovie(It.IsAny<string>()), Times.Never());
+        }
+
+        [Test]
+        public void should_track_a_parsable_download_as_its_grabbed_movie_when_it_names_its_catalogue_number()
+        {
+            // The download's name parses as a movie title, so the title search
+            // would run first; the grab already says which movie it is.
+            var item = GivenUnparsableGrab("ABC-012 2020 1080p WEB-DL", new Movie { Id = 5, Title = "ABC-12" });
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.Map(It.IsAny<ParsedMovieInfo>(), 5))
+                  .Returns(new RemoteMovie { Movie = new Movie { Id = 5, Title = "ABC-12" } });
+
+            var trackedDownload = Subject.TrackDownload(new DownloadClientDefinition { Id = 1, Protocol = DownloadProtocol.Torrent }, item);
+
+            trackedDownload.RemoteMovie.Movie.Id.Should().Be(5);
+            Mocker.GetMock<IParsingService>()
+                  .Verify(s => s.Map(It.IsAny<ParsedMovieInfo>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<SearchCriteriaBase>()), Times.Never());
         }
 
         private void GivenTrackedDownload(int downloadClientId, string downloadId)
