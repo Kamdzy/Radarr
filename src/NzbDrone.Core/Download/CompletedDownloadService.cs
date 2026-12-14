@@ -90,13 +90,20 @@ namespace NzbDrone.Core.Download
             // A release naming the catalogue number of the movie it was grabbed for
             // is confirmed: it was checked for exactly that at grab time, whatever
             // kind of match found it. Search by title only when that confirmation
-            // is missing, since the title search can land on another movie.
-            if (historyItem != null &&
-                CatalogueNumber.Names(_movieService.GetMovie(historyItem.MovieId)?.Title, trackedDownload.DownloadItem.Title))
+            // is missing, since the title search can land on another movie. The
+            // release is the download's own name or the one grabbed: a pack's
+            // download is often named for its folder alone.
+            if (historyItem != null)
             {
-                trackedDownload.State = TrackedDownloadState.ImportPending;
+                var grabbedTitle = _movieService.GetMovie(historyItem.MovieId)?.Title;
 
-                return;
+                if (CatalogueNumber.Names(grabbedTitle, trackedDownload.DownloadItem.Title) ||
+                    CatalogueNumber.Names(grabbedTitle, historyItem.SourceTitle))
+                {
+                    trackedDownload.State = TrackedDownloadState.ImportPending;
+
+                    return;
+                }
             }
 
             var movie = _parsingService.GetMovie(trackedDownload.DownloadItem.Title);

@@ -141,14 +141,17 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                     // movie's catalogue number. The title-only search below is a
                     // substring match, and a movie whose title is one short word
                     // can be found inside an unrelated release title and win over
-                    // the movie the release was actually grabbed for.
+                    // the movie the release was actually grabbed for. The release is
+                    // the download's own name or the one grabbed: a pack's download
+                    // is often named for its folder alone.
                     var grabbed = _historyService.FindByDownloadId(downloadItem.DownloadId)
                         .Where(h => h.EventType == MovieHistoryEventType.Grabbed)
                         .MaxBy(h => h.Date);
 
                     var result = grabbed == null ? null : _parsingService.Map(new ParsedMovieInfo(), grabbed.MovieId)?.Movie;
 
-                    if (!CatalogueNumber.Names(result?.Title, trackedDownload.DownloadItem.Title))
+                    if (!CatalogueNumber.Names(result?.Title, trackedDownload.DownloadItem.Title) &&
+                        !CatalogueNumber.Names(result?.Title, grabbed?.SourceTitle))
                     {
                         // Fallback: find movie using title only to allow for automatic import
                         result = _parsingService.GetMovie(trackedDownload.DownloadItem.Title);

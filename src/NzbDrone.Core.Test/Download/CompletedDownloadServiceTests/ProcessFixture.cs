@@ -178,10 +178,10 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             AssertNotReadyToImport();
         }
 
-        private void GivenGrabbedByIdFor(string movieTitle, string releaseTitle)
+        private void GivenGrabbedByIdFor(string movieTitle, string releaseTitle, string downloadTitle = null)
         {
             _trackedDownload.DownloadItem.DownloadId = "5678";
-            _trackedDownload.DownloadItem.Title = releaseTitle;
+            _trackedDownload.DownloadItem.Title = downloadTitle ?? releaseTitle;
 
             Mocker.GetMock<IHistoryService>()
                   .Setup(s => s.FindByDownloadId("5678"))
@@ -208,6 +208,21 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
 
             // The title search finds nothing: the release writes the serial with
             // a leading zero the movie title does not have.
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.GetMovie(It.IsAny<string>()))
+                  .Returns((Movie)null);
+
+            Subject.Check(_trackedDownload);
+
+            AssertReadyToImport();
+        }
+
+        [Test]
+        public void should_process_when_only_the_grabbed_release_names_the_grabbed_movies_catalogue_number()
+        {
+            // A pack whose download is named for its folder, not for the release grabbed.
+            GivenGrabbedByIdFor("ABC-12", "[Pack][ABC-012][XYZ-010]", "ab0122");
+
             Mocker.GetMock<IParsingService>()
                   .Setup(s => s.GetMovie(It.IsAny<string>()))
                   .Returns((Movie)null);
