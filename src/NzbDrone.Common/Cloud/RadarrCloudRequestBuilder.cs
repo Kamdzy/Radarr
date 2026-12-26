@@ -12,17 +12,30 @@ namespace NzbDrone.Common.Cloud
 
     public class RadarrCloudRequestBuilder : IRadarrCloudRequestBuilder
     {
+        public const string MetadataUrlVariable = "RADARR_METADATA_URL";
+
+        // Without the setting requests fail and leave the movies as they are, rather than ask another
+        // server that knows different movies by the same ids.
+        private const string MissingMetadataUrl = "http://radarr-metadata-url-is-not-set.invalid";
+
         public RadarrCloudRequestBuilder()
         {
+            var metadataUrl = Environment.GetEnvironmentVariable(MetadataUrlVariable)?.Trim().TrimEnd('/');
+
+            if (string.IsNullOrEmpty(metadataUrl))
+            {
+                metadataUrl = MissingMetadataUrl;
+            }
+
             Services = new HttpRequestBuilder("https://radarr.servarr.com/v1/")
                 .CreateFactory();
 
-            TMDB = new HttpRequestBuilder("http://192.168.178.102:2070/v1/tmdb/{api}/{route}/{id}{secondaryRoute}")
+            TMDB = new HttpRequestBuilder(metadataUrl + "/tmdb/{api}/{route}/{id}{secondaryRoute}")
                 .SetHeader("Authorization", $"Bearer {AuthToken}")
                 .SetTimeout(TimeSpan.FromMinutes(30))
                 .CreateFactory();
 
-            RadarrMetadata = new HttpRequestBuilder("http://192.168.178.102:2070/v1/metadata/{route}")
+            RadarrMetadata = new HttpRequestBuilder(metadataUrl + "/metadata/{route}")
                 .SetTimeout(TimeSpan.FromMinutes(30))
                 .CreateFactory();
         }
