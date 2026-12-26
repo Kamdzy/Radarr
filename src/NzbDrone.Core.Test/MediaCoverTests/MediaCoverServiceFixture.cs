@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnvironmentInfo;
+using NzbDrone.Common.Http;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.Movies;
 using NzbDrone.Core.Movies.Events;
@@ -238,6 +240,28 @@ namespace NzbDrone.Core.Test.MediaCoverTests
 
             Mocker.GetMock<IImageResizer>()
                   .Verify(v => v.Resize(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()), Times.Exactly(2));
+        }
+
+        [Test]
+        public void should_record_the_address_after_downloading_a_cover()
+        {
+            Subject.HandleAsync(new MovieUpdatedEvent(_movie));
+
+            Mocker.GetMock<ICoverExistsSpecification>()
+                  .Verify(v => v.SetDownloaded("", It.Is<string>(p => p.EndsWith("poster.jpg"))), Times.Once());
+        }
+
+        [Test]
+        public void should_not_record_the_address_if_the_download_failed()
+        {
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(v => v.DownloadFile(It.IsAny<string>(), It.IsAny<string>()))
+                  .Throws(new WebException("failed"));
+
+            Subject.HandleAsync(new MovieUpdatedEvent(_movie));
+
+            Mocker.GetMock<ICoverExistsSpecification>()
+                  .Verify(v => v.SetDownloaded(It.IsAny<string>(), It.IsAny<string>()), Times.Never());
         }
     }
 }

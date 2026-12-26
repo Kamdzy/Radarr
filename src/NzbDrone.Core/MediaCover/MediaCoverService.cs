@@ -204,6 +204,7 @@ namespace NzbDrone.Core.MediaCover
 
             _logger.Info("Downloading {0} for {1} {2}", cover.CoverType, movie, cover.RemoteUrl);
             _httpClient.DownloadFile(cover.RemoteUrl, fileName);
+            _coverExistsSpecification.SetDownloaded(cover.RemoteUrl, fileName);
         }
 
         private void EnsureResizedCovers(Movie movie, MediaCover cover, bool forceResize)
