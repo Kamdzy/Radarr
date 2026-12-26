@@ -6,6 +6,7 @@ on:
     branches:
       - master
       - develop
+      - optimized
     paths-ignore:
       - src/Radarr.Api.*/openapi.json
 
@@ -104,7 +105,7 @@ jobs:
           path: _output/UI/**/*
 
   deploy:
-    if: ${{ github.ref_name == 'develop' || github.ref_name == 'master' }}
+    if: ${{ github.ref_name == 'develop' || github.ref_name == 'master' || github.ref_name == 'optimized' }}
     needs: [backend, frontend]
     secrets: inherit
     uses: ./.github/workflows/deploy-edited.yml

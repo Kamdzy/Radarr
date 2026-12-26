@@ -85,6 +85,7 @@ jobs:
           artifacts: _artifacts/Radarr.*
           commit: ${{ github.sha }}
           generateReleaseNotes: false
+          makeLatest: ${{ inputs.branch == 'master' }}
           body: ${{ steps.generate-release-notes.outputs.result }}
           name: ${{ inputs.version }}
           tag: v${{ inputs.version }}
@@ -99,4 +100,4 @@ jobs:
     steps:
       - name: docker trigger event
         run: |
-          curl -X POST -H "Accept: application/vnd.github.v3+json" -H "Authorization: token ${{ secrets.REPOSITORY_ACCESS_TOKEN }}" -d '{"ref":"master", "inputs":{"version": "${{ inputs.version }}","framework": "${{ inputs.framework }}"}}' https://api.github.com/repos/kamdzy/docker-radarr/actions/workflows/external_trigger_edited.yml/dispatches
+          curl -X POST -H "Accept: application/vnd.github.v3+json" -H "Authorization: token ${{ secrets.REPOSITORY_ACCESS_TOKEN }}" -d '{"ref":"master", "inputs":{"version": "${{ inputs.version }}","framework": "${{ inputs.framework }}", "branch": "${{ inputs.branch }}"}}' https://api.github.com/repos/kamdzy/docker-radarr/actions/workflows/external_trigger_edited.yml/dispatches

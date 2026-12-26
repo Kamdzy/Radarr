@@ -1,0 +1,27 @@
+name: Update optimized branch
+
+# The branch "optimized" is upstream's develop with a few small commits of its own.
+# This merges upstream's new commits into it; the push starts its build.
+on:
+  schedule:
+    - cron: '20 3 * * 1'
+  workflow_dispatch:
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          ref: optimized
+          fetch-depth: 0
+          token: ${{ secrets.REPOSITORY_ACCESS_TOKEN }}
+
+      - name: Merge upstream
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch https://github.com/Radarr/Radarr.git develop
+          git merge --no-edit -m "Merge upstream develop" FETCH_HEAD
+          git push origin optimized
