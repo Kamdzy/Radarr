@@ -97,10 +97,10 @@ namespace NzbDrone.Core.MediaFiles
                 }
             }
 
-            _logger.ProgressInfo("Scanning disk for {0}", movie.Title);
-
             if (!movieFolderExists)
             {
+                _logger.ProgressDebug("Scanning disk for {0}", movie.Title);
+
                 if (_configService.CreateEmptyMovieFolders)
                 {
                     if (_configService.DeleteEmptyFolders)
@@ -121,10 +121,12 @@ namespace NzbDrone.Core.MediaFiles
                 }
 
                 CleanMediaFiles(movie, new List<string>());
-                CompletedScanning(movie, new List<string>());
+                CompletedScanning(movie, new List<string>(), LogLevel.Debug);
 
                 return;
             }
+
+            _logger.ProgressInfo("Scanning disk for {0}", movie.Title);
 
             var videoFilesStopwatch = Stopwatch.StartNew();
             var mediaFileList = FilterPaths(movie.Path, GetVideoFiles(movie.Path)).ToList();
@@ -183,7 +185,7 @@ namespace NzbDrone.Core.MediaFiles
                 possibleExtraFiles = FilterPaths(movie.Path, extraFiles);
             }
 
-            CompletedScanning(movie, possibleExtraFiles);
+            CompletedScanning(movie, possibleExtraFiles, LogLevel.Info);
         }
 
         private void CleanMediaFiles(Movie movie, List<string> mediaFileList)
@@ -192,9 +194,9 @@ namespace NzbDrone.Core.MediaFiles
             _mediaFileTableCleanupService.Clean(movie, mediaFileList);
         }
 
-        private void CompletedScanning(Movie movie, List<string> possibleExtraFiles)
+        private void CompletedScanning(Movie movie, List<string> possibleExtraFiles, LogLevel logLevel)
         {
-            _logger.Info("Completed scanning disk for {0}", movie.Title);
+            _logger.Log(logLevel, "Completed scanning disk for {0}", movie.Title);
             _eventAggregator.PublishEvent(new MovieScannedEvent(movie, possibleExtraFiles));
         }
 
